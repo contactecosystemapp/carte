@@ -15,24 +15,34 @@
   var KEY = "phc_tkzHzTMTtmyyVkLxx6ypVD7qWbEpx8vWFZFChpJ7trD8";
   var done = false;
   function go() { if (done) return; done = true; window.location.replace(PLAY); }
+  var ua = navigator.userAgent || "";
+  var MINE = /SM-S948B|SM-F731B/i;
+  function kind(model) {
+    if (MINE.test(ua) || MINE.test(model || "")) return "test";
+    if (navigator.webdriver || /bot|crawl|spider|preview|headless|facebookexternalhit|whatsapp|telegram|slack|discord|bing|yandex|curl|python|java|go-http|monitor/i.test(ua)) return "robot";
+    if (!/Android|iPhone|iPad|Mobile/i.test(ua)) return "ordinateur";
+    return "";
+  }
+  function send(model) {
+    try {
+      var k = kind(model);
+      var src = k || new URLSearchParams(location.search).get("s") || "carte";
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+      var id = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();
+      var body = JSON.stringify({
+        api_key: KEY,
+        event: "scan_carte",
+        distinct_id: "scan-" + id,
+        properties: { source: src, timezone: tz, language: navigator.language || "", $process_person_profile: false }
+      });
+      fetch("https://eu.i.posthog.com/capture/", { method: "POST", headers: { "Content-Type": "text/plain" }, body: body, keepalive: true }).then(go, go);
+    } catch (e) { go(); }
+  }
   try {
-    var src = new URLSearchParams(location.search).get("s") || "carte";
-    var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
-    var id = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();
-    var body = JSON.stringify({
-      api_key: KEY,
-      event: "scan_carte",
-      distinct_id: "scan-" + id,
-      properties: {
-        source: src,
-        timezone: tz,
-        language: navigator.language || "",
-        $process_person_profile: false
-      }
-    });
-    fetch("https://eu.i.posthog.com/capture/", { method: "POST", headers: { "Content-Type": "text/plain" }, body: body, keepalive: true })
-      .then(go, go);
-  } catch (e) { go(); }
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(["model"]).then(function (v) { send(v && v.model); }, function () { send(""); });
+    } else { send(""); }
+  } catch (e) { send(""); }
   setTimeout(go, 1500);
 })();
 </script>
