@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ma Boulangerie</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff1d6;font-family:Georgia,serif;color:#5a3c08;text-align:center}a{color:#d14a8a}</style>
+</head>
+<body>
+<p>Ouverture de Google Play…<br><a id="go" href="https://play.google.com/store/apps/details?id=com.maboulangerieapp.maboulangerie">Clique ici si rien ne se passe</a></p>
+<script>
+(function () {
+  var PLAY = "https://play.google.com/store/apps/details?id=com.maboulangerieapp.maboulangerie";
+  var KEY = "phc_tkzHzTMTtmyyVkLxx6ypVD7qWbEpx8vWFZFChpJ7trD8";
+  var done = false;
+  function go() { if (done) return; done = true; window.location.replace(PLAY); }
+  try {
+    var src = new URLSearchParams(location.search).get("s") || "carte";
+    var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+    var id = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();
+    var body = JSON.stringify({
+      api_key: KEY,
+      event: "scan_carte",
+      distinct_id: "scan-" + id,
+      properties: {
+        source: src,
+        timezone: tz,
+        language: navigator.language || "",
+        $process_person_profile: false
+      }
+    });
+    fetch("https://eu.i.posthog.com/capture/", { method: "POST", headers: { "Content-Type": "text/plain" }, body: body, keepalive: true })
+      .then(go, go);
+  } catch (e) { go(); }
+  setTimeout(go, 1500);
+})();
+</script>
+</body>
+</html>
